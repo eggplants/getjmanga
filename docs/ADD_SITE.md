@@ -379,4 +379,4 @@ at it once.
 - [ ] `docs/SUPPORTED_SITES.md` site row and URL formats added, README site count bumped; `CLAUDE.md` bullet added
 - [ ] `mise run ci` passes, including the `network` tests (`geoblocked` ones marked if the site refuses GitHub's runners)
 - [ ] A downloaded page looked at with human eyes
-- [ ] Committed as `feat: <site or extractor name>` (see `.claude/skills/commit/SKILL.md`)
+- [ ] Committed as `feat: <site or extractor name>`
