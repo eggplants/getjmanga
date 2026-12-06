@@ -3,9 +3,9 @@
 `carula.jp` itself is a static Vite app with two routes (`/` and `/books`)
 that renders `works.csv`; every work links out to the publisher's note.com
 account, where each episode is one article of `<figure><img>` pages. The
-`/series/<13 hex>` shape left over from the site's Comici+ days is an
-Apache redirect to the note article of the work, so it is taken too and
-followed. The pages are read off note's JSON API
+`/series/<13 hex>` shape left over from the site's Comici+ days no longer
+redirects anywhere (S3 answers `403`), so only the note URLs are taken; the
+catalogue is still read for the credits. The pages are read off note's JSON API
 (`/api/v3/notes/<key>`), whose `body` is the article HTML: one
 `<figure><img src="https://assets.st-note.com/img/...">` per page in reading
 order, preceded by a paragraph linking every episode of the work, which
@@ -46,8 +46,6 @@ CREATOR = "carula"
 _NOTE_PATH = re.compile(rf"^/{CREATOR}/n/(?P<key>n[0-9a-f]{{12}})/?$")
 # A note magazine of the account, listing the episodes of one work.
 _MAGAZINE_PATH = re.compile(rf"^/{CREATOR}/m/(?P<key>m[0-9a-f]{{12}})/?$")
-# The Comici+-era work URL on carula.jp, redirected by Apache to a note article.
-_LEGACY_SERIES_PATH = re.compile(r"^/series/(?P<id>[0-9a-f]{13})/?$")
 
 # `『<work>』<episode>`, the way the account names every episode article.
 _TITLE = re.compile(r"^(?P<before>.*?)『(?P<series>[^』]+)』(?P<after>.*)$", re.DOTALL)
@@ -163,11 +161,10 @@ class Carula(Extractor):
     """Fetch episodes of コミックカルラ off the publisher's note.com account."""
 
     NAME = "carula"
-    HOSTS = (_CATALOGUE_HOST, _NOTE_HOST)
+    HOSTS = (_NOTE_HOST,)
     URL_FORMS = (
         f"https://{_NOTE_HOST}/{CREATOR}/n/<key>",
         f"https://{_NOTE_HOST}/{CREATOR}/m/<key>",
-        f"https://{_CATALOGUE_HOST}/series/<id>",
     )
     PUBLISHER = "世界文化ブックス"
 
@@ -183,7 +180,7 @@ class Carula(Extractor):
 
     @classmethod
     def suitable(cls, url: str) -> bool:
-        """Take the account's note articles and magazines, and the catalogue's legacy work URLs.
+        """Take the account's note articles and magazines.
 
         Args:
             url: The URL to check.
@@ -194,8 +191,6 @@ class Carula(Extractor):
         if not super().suitable(url):
             return False
         parsed = urlparse(url)
-        if parsed.hostname == _CATALOGUE_HOST:
-            return _LEGACY_SERIES_PATH.match(parsed.path) is not None
         return _NOTE_PATH.match(parsed.path) is not None or _MAGAZINE_PATH.match(parsed.path) is not None
 
     @classmethod
@@ -250,13 +245,13 @@ class Carula(Extractor):
         """Read one episode article off note's API.
 
         Args:
-            url: An article URL, or a legacy `carula.jp/series/<id>` URL that redirects to one.
+            url: An article URL.
 
         Returns:
             The episode, with no pages when it is for sale.
 
         Raises:
-            NotAnEpisodePageError: The URL leads to no article, or the article carries no page.
+            NotAnEpisodePageError: The URL is no article, or the article carries no page.
         """
         key = self._article_key(url)
         res = self._session.get(_NOTE_API.format(key=key), headers=_API_HEADERS, timeout=self.TIMEOUT)
@@ -300,12 +295,8 @@ class Carula(Extractor):
         return self._catalogue.get(title, "")
 
     def _article_key(self, url: str) -> str:
-        """The note article key `url` names, following a legacy catalogue redirect."""
+        """The note article key `url` names."""
         parsed = urlparse(url)
-        if parsed.hostname == _CATALOGUE_HOST:
-            landed = str(self._get(url).url)
-            parsed = urlparse(landed)
-            url = landed
         match = _NOTE_PATH.match(parsed.path) if parsed.hostname == _NOTE_HOST else None
         if match is None:
             msg = f"{url} is not a note article of {CREATOR}."

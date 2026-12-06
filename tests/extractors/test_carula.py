@@ -13,7 +13,6 @@ from getjmanga.extractors.carula import Carula, is_locked, listed_keys, parse_ca
 
 EPISODE_URL = "https://note.com/carula/n/nb016b73d0f1d"
 NEXT_URL = "https://note.com/carula/n/n596c41e8118a"
-LEGACY_URL = "https://carula.jp/series/3246e491487f1"
 MAGAZINE_URL = "https://note.com/carula/m/m98ee122ad3e2"
 
 INDEX = (
@@ -124,7 +123,6 @@ def test_is_locked(fields, locked):
         (EPISODE_URL, True),
         (EPISODE_URL + "/", True),
         (MAGAZINE_URL, True),
-        (LEGACY_URL, True),
         ("http://note.com/carula/n/nb016b73d0f1d", False),
         ("https://note.com/other/n/nb016b73d0f1d", False),
         ("https://note.com/carula", False),
@@ -132,7 +130,7 @@ def test_is_locked(fields, locked):
         ("https://note.com/carula/n/xyz", False),
         ("https://carula.jp/", False),
         ("https://carula.jp/books", False),
-        ("https://carula.jp/series/abc", False),
+        ("https://carula.jp/series/3246e491487f1", False),
         ("https://www.note.com/carula/n/nb016b73d0f1d", False),
     ],
 )
@@ -142,7 +140,7 @@ def test_suitable(url, expected):
 
 @pytest.mark.parametrize(
     ("url", "expected"),
-    [(MAGAZINE_URL, True), (EPISODE_URL, False), (LEGACY_URL, False), ("https://carula.jp/", False)],
+    [(MAGAZINE_URL, True), (EPISODE_URL, False), ("https://carula.jp/", False)],
 )
 def test_is_series(url, expected):
     assert Carula.is_series(url) is expected
@@ -172,27 +170,6 @@ def test_parse_catalogue_credits_every_author_with_their_role():
         "留学ろっく!!": "一本木蛮",
         "ピノッキオの冒険": "カルロ・コッローディ (原作), 高田靖彦 (漫画)",
     }
-
-
-def test_episode_follows_the_legacy_catalogue_redirect(fake_session, fake_response, api, catalogue):
-    session = fake_session(
-        {
-            "carula.jp/series/": fake_response(text="<html></html>", url=EPISODE_URL),
-            "/api/v3/notes/nb016b73d0f1d": api({"data": note()}),
-            "works.csv": catalogue,
-        },
-    )
-    episode = Carula(session).episode(LEGACY_URL)
-
-    assert episode.url == EPISODE_URL
-    assert len(episode.pages) == 2
-    assert session.calls[:2] == [LEGACY_URL, "https://note.com/api/v3/notes/nb016b73d0f1d"]
-
-
-def test_episode_rejects_a_legacy_url_that_lands_elsewhere(fake_session, fake_response):
-    session = fake_session({"carula.jp/series/": fake_response(text="<html></html>", url="https://carula.jp/")})
-    with pytest.raises(NotAnEpisodePageError):
-        Carula(session).episode(LEGACY_URL)
 
 
 def test_paid_episode_is_locked_but_still_names_the_next_one(fake_session, api, catalogue):
@@ -308,10 +285,8 @@ def test_download_writes_the_pages(tmp_path, fake_session, fake_response, api, c
 
 # --- the real site --------------------------------------------------------------------------
 
-# One episode per known host, free to read without an account. The carula.jp
-# one is the legacy work URL that redirects to Lesson 1 of 留学ろっく!!.
+# One episode per known host, free to read without an account: Lesson 1 of 留学ろっく!!.
 TEST_URLS: dict[str, str] = {
-    "carula.jp": LEGACY_URL,
     "note.com": EPISODE_URL,
 }
 

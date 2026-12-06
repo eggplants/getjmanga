@@ -9,7 +9,6 @@ berrys-cafe.jp
 bibibi-comic.com
 bigcomics.jp
 bloom.homesha.co.jp
-carula.jp
 challenge-mee.manga-meets.jp
 championcross.jp
 ciao.shogakukan.co.jp
@@ -409,7 +408,7 @@ zerosumonline.com
 | | `http://neetsha.jp/inside/comic.php?id=<id>` -- every story, oldest first |
 | `michikusa` | `https://michikusacomics.jp/wp-content/uploads/data/<work>/<episode>/index.html` |
 | | `https://michikusacomics.jp/product/<slug>` -- every episode currently public, oldest first |
-| `carula` | `https://note.com/carula/n/<key>` -- one episode article; `https://carula.jp/series/<id>` (legacy) follows the redirect to it |
+| `carula` | `https://note.com/carula/n/<key>` -- one episode article |
 | | `https://note.com/carula/m/<key>` -- every episode of a note magazine, oldest first |
 | `gakcomic` | `https://gakcomic.gakken.jp/comic/page-<slug>/#episode-<id>` (as the work page lists it) or `https://gakcomic.gakken.jp/viewer/?content_id=<id>` |
 | | `https://gakcomic.gakken.jp/comic/page-<slug>/` -- every episode, oldest first |
