@@ -227,6 +227,7 @@ def test_episode_reads_the_titles_the_pages_and_the_next_episode(client, fake_re
         assert headers["x-manga-hash"] == service_hash({"episode_id": "439321"})
         assert headers["x-manga-is-crawler"] == "false"
         assert headers["x-manga-platform"] == "3"
+        assert headers["x-manga-client-id"] == "0"
         assert headers["Origin"] == HOST
         assert "User-Agent" in headers
 

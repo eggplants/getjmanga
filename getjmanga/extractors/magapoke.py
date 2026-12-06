@@ -18,7 +18,9 @@ list is what the title API answers.
 
 Every call needs `x-manga-platform: 3` and `x-manga-hash`, which is
 `kmanga.service_hash()` of the query parameters -- and, unlike Nora, the site
-checks it (`invalid hash` without one).
+checks it (`invalid hash` without one). The episode calls also want
+`x-manga-client-id`, the reader's user id, `0` when signed out; without it
+they answer `400` with `response_code` 1001 (`request parameter is invalid`).
 
 Pages are signed CloudFront JPEGs on `mgpk-cdn.magazinepocket.com`, served
 without a Referer or a cookie, and scrambled the way Nora's are
@@ -58,6 +60,9 @@ _PLATFORM = "3"
 _HASH_HEADER = "x-manga-hash"
 _CRAWLER_HEADER = "x-manga-is-crawler"
 _PLATFORM_HEADER = "x-manga-platform"
+_CLIENT_ID_HEADER = "x-manga-client-id"
+#: The user id of a reader who is not signed in.
+_ANONYMOUS = "0"
 #: The API hosts: the viewer and the login go to the `se-` one, everything else to the plain one.
 _API_ORIGIN = "https://api.pocket.shonenmagazine.com"
 _SECURE_API_ORIGIN = "https://se-api.pocket.shonenmagazine.com"
@@ -307,6 +312,7 @@ class MagaPoke(Extractor):
             _HASH_HEADER: service_hash(query),
             _CRAWLER_HEADER: "false",
             _PLATFORM_HEADER: _PLATFORM,
+            _CLIENT_ID_HEADER: _ANONYMOUS,
             "Origin": f"https://{self.HOSTS[0]}",
             "Referer": f"https://{self.HOSTS[0]}/",
         }
