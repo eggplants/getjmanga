@@ -459,8 +459,8 @@ def test_image_puts_the_page_together(fake_session, fake_response):
 
 # One free episode per imprint; both imprints share the one host in `HOSTS`. A polca
 # work keeps only its first and latest episodes up, so it needs one that has a latest.
-POLCA_EPISODE_URL = "https://www.123hon.com/vw/meshiya/sv_pt000682ee105ead99_01/"
-POLCA_SERIES_URL = "https://www.123hon.com/polca/web-comic/meshiya/"
+POLCA_EPISODE_URL = "https://www.123hon.com/vw/1000/01_10002/"
+POLCA_SERIES_URL = "https://www.123hon.com/polca/web-comic/1000skills/"
 TEST_URLS: dict[str, str] = {
     "www.123hon.com/polca": POLCA_EPISODE_URL,
     "www.123hon.com/nova": NOVA_EPISODE_URL,

@@ -324,9 +324,13 @@ def test_download_writes_the_pages_as_served(tmp_path, fake_session, fake_respon
 
 # --- the real site ------------------------------------------------------------------
 
-# One episode per known host, free to read without an account.
+# One episode per known host, free to read without an account: the first of
+# a work of 200-odd two-page episodes. The site is reader submissions, which their authors
+# take down at will (`SERIES_URL` above is gone), so a long-running one is the safer pick.
+SITE_SERIES_URL = "https://rookie.shonenjump.com/series/OmisFlIIsxE"
+SITE_NEXT_URL = f"{SITE_SERIES_URL}/OmisFlII38Q"
 TEST_URLS: dict[str, str] = {
-    "rookie.shonenjump.com": "https://rookie.shonenjump.com/series/OmkvmYUVb1c/OmkvmYUVb1k",
+    "rookie.shonenjump.com": f"{SITE_SERIES_URL}/OmisFlIIsxM",
 }
 
 
@@ -335,14 +339,14 @@ TEST_URLS: dict[str, str] = {
 def test_site_download(tmp_path, host):
     result = Downloader(Rookie(), tmp_path, only_first=True).download(TEST_URLS[host])
     assert result.status == "saved"
-    assert result.episode.series_title == "毎日4コマ2"
-    assert result.episode.next_url is not None
+    assert result.episode.series_title == "ボクとチミ＋ONE"
+    assert result.episode.next_url == SITE_NEXT_URL
     assert (result.save_dir / "0.jpg").stat().st_size > 0
 
 
 @pytest.mark.network
 def test_site_lists_the_series():
-    urls = Rookie().series_urls(SERIES_URL)
+    urls = Rookie().series_urls(SITE_SERIES_URL)
     assert urls[0] == TEST_URLS["rookie.shonenjump.com"]
-    assert EPISODE_URL in urls
+    assert SITE_NEXT_URL in urls
     assert all(Rookie.suitable(url) for url in urls)

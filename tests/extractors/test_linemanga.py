@@ -598,10 +598,11 @@ def test_site_indies_episode_downloads(tmp_path):
 @pytest.mark.network
 @pytest.mark.geoblocked
 def test_site_locked_episode_has_no_pages():
-    episode = LineManga().episode(LOCKED_URL)
+    # Episode 141 of 281: the free run from the start keeps growing (it passed `LOCKED_URL`), so one far past it.
+    episode = LineManga().episode("https://manga.line.me/book/viewer?id=Z0196916")
     assert not episode.readable
     assert episode.series_title == "俺だけレベルMAXなビギナー"
-    assert episode.next_url == "https://manga.line.me/book/viewer?id=Z0090136"
+    assert episode.next_url == "https://manga.line.me/book/viewer?id=Z0197433"
 
 
 @pytest.mark.network
