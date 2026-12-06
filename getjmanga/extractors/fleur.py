@@ -161,7 +161,9 @@ class Fleur(Extractor):
         served = [
             urljoin(url, src)
             for src in (
-                str(img.get("src") or img.get("data-src") or "") for img in content.select(".manga-content__image img")
+                # Every entry of the page: an empty `.manga-content` may come before the one with the pages.
+                str(img.get("src") or img.get("data-src") or "")
+                for img in soup.select(".manga-content .manga-content__image img")
             )
             if src
         ]

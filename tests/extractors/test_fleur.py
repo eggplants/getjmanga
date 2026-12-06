@@ -68,6 +68,7 @@ def episode_html(
 <div class="manga"><div class="inner-width"><div class="manga-inner">
 {head}
 <div class="manga-pager js-child-not-del">{pager}</div>
+<div class="acms-entry manga-content"><div class="acms-grid"><div class="manga_page"></div></div></div>
 <div class="acms-entry manga-content"><div class="acms-grid">
 <div class="column-media-">
 <a href="{MEDIA}/cb264_tobira.jpg?v=20260728205539" data-rel="SmartPhoto" data-group="32458">
