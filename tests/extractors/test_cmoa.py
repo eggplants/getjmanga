@@ -519,8 +519,13 @@ TEST_URLS: dict[str, str] = {
     "www.cmoa.jp": VOLUME_URL,
 }
 
+# GitHub's runners get a 503 "サービス復旧をお待ちください" page for the title and reader
+# pages (every run since 2026-11-01) while the same requests pass from elsewhere:
+# the site refuses their network, it is not down.
+
 
 @pytest.mark.network
+@pytest.mark.geoblocked
 @pytest.mark.parametrize("host", TEST_URLS)
 def test_site_download(tmp_path, host):
     result = Downloader(Cmoa(), tmp_path, only_first=True).download(TEST_URLS[host])
@@ -534,6 +539,7 @@ def test_site_download(tmp_path, host):
 
 
 @pytest.mark.network
+@pytest.mark.geoblocked
 def test_title_page_lists_volumes_oldest_first():
     cmoa = Cmoa()
     assert cmoa.is_series(TITLE_URL)
@@ -544,6 +550,7 @@ def test_title_page_lists_volumes_oldest_first():
 
 
 @pytest.mark.network
+@pytest.mark.geoblocked
 def test_missing_content_is_not_an_episode_on_the_site():
     with pytest.raises(NotAnEpisodePageError, match="leads to no reader"):
         Cmoa().episode("https://www.cmoa.jp/reader/sample/title_id/104860/content_id/999/")
