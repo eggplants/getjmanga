@@ -53,7 +53,7 @@ docker run --rm -v "$PWD:/work" -w /work \
   ghcr.io/eggplants/getjmanga https://takecomic.jp/episodes/74f33031e13cd
 ```
 
-## CLI
+## CLI | `jm`
 
 ```bash
 # one episode
@@ -102,9 +102,7 @@ skipped: /home/you/manga/takecomic.jp/メイドインアビス (12 episodes)
 done.
 ```
 
-## Configuration
-
-Use `jm c`.
+## Configuration | `jm c`
 
 Default: `~/.config/getjmanga/config.toml`
 
@@ -135,7 +133,7 @@ jm c patrol -s https://shonenjumpplus.com/
 jm c check
 ```
 
-## Patrol
+## Patrol | `jm p`
 
 `jm -S` adds what it downloads to a list of works to watch for new episodes in the config file.
 
