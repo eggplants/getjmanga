@@ -15,8 +15,8 @@ EPISODE_URL = "https://www.123hon.com/vw/mujintou_reijo/sv_pt00069b2277ab77a1_01
 NEXT_URL = "https://www.123hon.com/vw/mujintou_reijo/sv_pt0006a8f9e8730428_09/"
 RECOMMEND_URL = f"{EPISODE_URL}recommend/index.html"
 SERIES_URL = "https://www.123hon.com/polca/web-comic/mujintou_reijo/"
-NOVA_EPISODE_URL = "https://www.123hon.com/vw/deathgamer/sv_pt0006a90f5914e545_01/"
-NOVA_SERIES_URL = "https://www.123hon.com/nova/web-comic/deathgamer/"
+NOVA_EPISODE_URL = "https://www.123hon.com/vw/kouryakuhukanou/sv_pt0006a7bd9038d028_01/"
+NOVA_SERIES_URL = "https://www.123hon.com/nova/web-comic/kouryakuhukanou/"
 
 EPISODE_HTML = """
 <html><head><title>ワタシ悪役令嬢、いま無人島にいるの。……と思ったけどチート王子住んでた。</title></head><body>
@@ -208,10 +208,10 @@ def test_is_series_only_for_a_work_page():
         (SERIES_URL, SERIES_URL),
         ("https://www.123hon.com/polca/web-comic/mujintou_reijo", SERIES_URL),
         ("https://www.123hon.com/polca/book_series/mujintou_reijo/", SERIES_URL),
-        ("https://www.123hon.com/nova/web-comic/deathgamer", NOVA_SERIES_URL),
+        ("https://www.123hon.com/nova/web-comic/kouryakuhukanou", NOVA_SERIES_URL),
         # The retired per-imprint hosts, as older recommend frames still link them.
         ("https://polca.123hon.com/book_series/mujintou_reijo/", SERIES_URL),
-        ("https://nova.123hon.com/web-comic/deathgamer/", NOVA_SERIES_URL),
+        ("https://nova.123hon.com/web-comic/kouryakuhukanou/", NOVA_SERIES_URL),
         ("https://polca.123hon.com/", None),
         ("https://polca.123hon.com/vw/ankn/sv_pt0005f3f950480957_ankn01/index.html", None),
         ("https://hifumi.123hon.com/book_series/x/", None),
@@ -457,8 +457,8 @@ def test_image_puts_the_page_together(fake_session, fake_response):
 
 # --- the real site --------------------------------------------------------------------
 
-# One free episode per imprint; both imprints share the one host in `HOSTS`. A polca
-# work keeps only its first and latest episodes up, so it needs one that has a latest.
+# One free episode per imprint; both imprints share the one host in `HOSTS`. A work
+# keeps only its first and latest episodes up, so each needs one that has a latest.
 POLCA_EPISODE_URL = "https://www.123hon.com/vw/1000/01_10002/"
 POLCA_SERIES_URL = "https://www.123hon.com/polca/web-comic/1000skills/"
 TEST_URLS: dict[str, str] = {
