@@ -52,28 +52,33 @@ def entry(work, episode, title, *, image=True):
     picture = (
         f'<img src="//fullpercent.net/img/episode/{work}_{episode}.jpg" alt="{title}" title="{title}">' if image else ""
     )
-    return f"""<li>
-<div class="manga_list_view">
-<a href="#" title="マンガを読む" onclick="return openViewer({work},{episode});">{picture}</a></div>
-<div title="{title}" rel="tooltip"><div class="comic_manga_list_title"><h4><a>{title}</a></h4></div>
-<div class="manga_list_text02"><p>...</p></div></div>
+    return f"""<li class="cd_ep">
+<div class="cd_ep_img">
+<a href="#" title="マンガを読む" onclick="return openViewer({work},{episode});">{picture}</a>
+<div class="cd_badges"></div></div>
+<div class="cd_ep_txt" title="{title}" rel="tooltip"><h4>{title}</h4><p>...</p></div>
 </li>"""
 
 
 def work_html(entries, *, title=WORK_TITLE, epilist=True):
-    lists = "".join(f'<ul class="comic_manga_list_box">{block}</ul>' for block in entries)
-    listing = f'<div id="epilist" class="left_title"><h2>エピソード一覧</h2></div>{lists}' if epilist else ""
-    return f"""<!doctype html><head><meta charset="utf-8"><title>漫画詳細</title>
+    lists = "".join(f'<ul class="cd_eps">{block}</ul>' for block in entries)
+    heading = '<h3 id="epilist" class="cd_h"><span><small>EPISODE</small>エピソード一覧</span></h3>'
+    listing = f"{heading}{lists}" if epilist else ""
+    return f"""<!doctype html><head><meta charset="utf-8"><title>作品詳細</title>
 <meta property="og:title" content="{title}">
 <meta property="og:url" content="{WORK_URL}"></head>
-<body><div id="main_content"><div class="content_left">
-<div class="left_title_t">
-<h2><span class="comic_title_icon01"><img src="/images/x.png">漫画・ノベル</span>{title}</h2></div>
+<body><div id="main_content"><div class="content_left"><div class="cd_wrap">
+<div class="cd_hero"><div class="cd_info">
+<div class="cd_chips"><span class="cd_chip cd_chip_type"><img src="/images/x.png" alt="">漫画・ノベル</span></div>
+<h2 class="cd_title">{title}</h2>
+<div class="cd_author">
+<a href="//fullpercent.net/artist/detail/1"><img src="//fullpercent.net/img/user/1.jpg" alt=""></a>
+<a href="//fullpercent.net/artist/detail/1">作者名</a>
+<span class="cd_accept">お仕事受付中</span></div>
+</div></div>
 {listing}
-<section class="btn03 ac_button01"><p class="btn2">全部表示する▼</p></section>
-</div>
-<div class="content_right"><div class="right_user_box sp_none">
-<h3><a href="//fullpercent.net/artist/detail/1">作者名</a></h3></div></div>
+<section class="cd_more ac_button01"><p>全部表示する▼</p></section>
+</div></div>
 </div>
 <script>function openViewer( comic_id, episode_id ) {{
 window.open('//fullpercent.net/comic/view/' + comic_id + '/' + episode_id); }}</script>

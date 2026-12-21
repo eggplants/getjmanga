@@ -1,8 +1,8 @@
 """full% (フルパーセント, RelatyLS), a manga submission site with a server-rendered viewer.
 
 A work page `/comic/detail/<work>` lists its episodes newest first (the
-latest few in one `ul.comic_manga_list_box`, the rest in a second one hidden
-behind `全部表示する`); `?order=episode_id_asc` turns the whole list around,
+latest few in one `ul.cd_eps`, the rest in a second one hidden behind
+`全部表示する`); `?order=episode_id_asc` turns the whole list around,
 oldest first. Each entry opens the viewer through
 `onclick="return openViewer(<work>,<episode>)"`, which is
 `/comic/view/<work>/<episode>`: a jQuery page whose `#pagedata` holds one
@@ -105,24 +105,19 @@ def parse_work(html: str | bytes, url: str) -> Work | None:
         return None
     og_title = soup.find("meta", property="og:title")
     title = str(og_title["content"]) if isinstance(og_title, Tag) and og_title.has_attr("content") else ""
-    if not title:
-        heading = soup.select_one("div.left_title_t h2")
-        if isinstance(heading, Tag):
-            for span in heading.find_all("span"):
-                span.decompose()
-            title = heading.get_text(strip=True)
     return Work(
         id=match["work"],
-        title=title,
-        author=_text(soup.select_one("div.right_user_box h3 a")),
+        title=title or _text(soup.select_one("h2.cd_title")),
+        # The author's picture links to the same page, ahead of the name.
+        author=next((name for link in soup.select("div.cd_author a") if (name := _text(link))), ""),
         episodes=tuple(_work_episodes(soup, match["work"], url)),
     )
 
 
 def _work_episodes(soup: BeautifulSoup, work_id: str, url: str) -> Iterator[WorkEpisode]:
-    """The entries of every `ul.comic_manga_list_box`, in document order, deduplicated."""
+    """The entries of every `ul.cd_eps`, in document order, deduplicated."""
     seen: set[str] = set()
-    for anchor in soup.select("ul.comic_manga_list_box a[onclick]"):
+    for anchor in soup.select("ul.cd_eps a[onclick]"):
         match = _OPEN_VIEWER.search(str(anchor["onclick"]))
         if match is None or match["work"] != work_id or match["episode"] in seen:
             continue
@@ -135,7 +130,7 @@ def _work_episodes(soup: BeautifulSoup, work_id: str, url: str) -> Iterator[Work
             thumbnail = urljoin(url, str(image.get("src") or ""))
         if not title:
             entry = anchor.find_parent("li")
-            title = _text(entry.select_one("div.comic_manga_list_title") if isinstance(entry, Tag) else None)
+            title = _text(entry.select_one("div.cd_ep_txt h4") if isinstance(entry, Tag) else None)
         yield WorkEpisode(id=match["episode"], title=title, thumbnail=thumbnail)
 
 
