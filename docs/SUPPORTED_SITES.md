@@ -281,7 +281,7 @@ zerosumonline.com
 | | `https://gaugau.futabanet.jp/list/work/<id>/reader/comics/<cid>` -- a volume's free trial |
 | | `https://gaugau.futabanet.jp/list/work/<id>` or `/episodes` -- every episode, oldest first; `/comics` -- every volume trial |
 | `souffle` | `https://souffle.life/manga/<series>/<id>/`, `https://souffle.life/petitprincess/<series>/<id>/` |
-| | `https://souffle.life/manga/<series>/`, `/petitprincess/<series>/` or `/author/<series>/` -- every episode, oldest first |
+| | `https://souffle.life/author/<series>/` (or an episode URL cut short, `/manga/<series>/` or `/petitprincess/<series>/`) -- every episode, oldest first |
 | `gecchan` | `https://nikkangecchan.jp/comics/<slug>/<n>` -- one episode (a single page) |
 | | `https://nikkangecchan.jp/comics/<slug>` -- every episode, oldest first |
 | `porta` | `https://comic-porta.com/p_data/<slug>/` |

@@ -212,7 +212,7 @@ def test_episode_reads_the_titles_and_the_pages(client):
     assert episode.metadata["expired"] is False
     assert episode.metadata["prev_url"] is None
     # The episode, then the series page and its plugin for where the episode stands.
-    assert session.calls == [EPISODE_URL, SERIES_URL, AJAX_URL]
+    assert session.calls == [EPISODE_URL, AUTHOR_URL, AJAX_URL]
     assert session.params_seen[0] is None
     assert "User-Agent" in session.headers_seen[0]
 
@@ -282,7 +282,8 @@ def test_series_urls_asks_the_plugin_for_the_authors_posts_oldest_first(client, 
 
     assert urls == [EPISODE_URL, NEXT_URL, f"{BASE_URL}/manga/{SERIES}/20250827-003/"]
     assert all(Souffle.suitable(url) for url in urls)
-    assert session.calls == [url, AJAX_URL]
+    # The author page is the series page, however the URL names the series.
+    assert session.calls == [AUTHOR_URL, AJAX_URL]
     assert session.params_seen[1] == {
         "action": "alm_get_posts",
         "repeater": "template_2",
@@ -292,7 +293,7 @@ def test_series_urls_asks_the_plugin_for_the_authors_posts_oldest_first(client, 
         "posts_per_page": PAGE_SIZE,
         "page": 0,
     }
-    assert session.headers_seen[1]["Referer"] == url
+    assert session.headers_seen[1]["Referer"] == AUTHOR_URL
 
 
 def test_series_urls_walks_every_page_of_the_listing(client, fake_response):
@@ -300,7 +301,7 @@ def test_series_urls_walks_every_page_of_the_listing(client, fake_response):
     second = [article(f"{BASE_URL}/manga/{SERIES}/2026-001/", "#101")]
     souffle, session = client(
         {
-            "/manga/chigau-kurasu-no-sukina-hito/": fake_response(text=series_html("178")),
+            "/author/chigau-kurasu-no-sukina-hito/": fake_response(text=series_html("178")),
             AJAX_URL: [
                 fake_response(payload=alm_payload(*first, total=PAGE_SIZE + 1)),
                 fake_response(payload=alm_payload(*second, total=PAGE_SIZE + 1)),
@@ -317,7 +318,7 @@ def test_series_urls_walks_every_page_of_the_listing(client, fake_response):
 def test_series_urls_stops_when_a_page_brings_nothing_new(client, fake_response):
     souffle, session = client(
         {
-            "/manga/chigau-kurasu-no-sukina-hito/": fake_response(text=series_html("178")),
+            "/author/chigau-kurasu-no-sukina-hito/": fake_response(text=series_html("178")),
             # A site that answered every page with the same posts would loop forever otherwise.
             AJAX_URL: fake_response(payload=alm_payload(*[article(EPISODE_URL, "#1")] * PAGE_SIZE, total=10_000)),
         },
@@ -328,16 +329,16 @@ def test_series_urls_stops_when_a_page_brings_nothing_new(client, fake_response)
 
 def test_series_urls_falls_back_to_the_cards_on_the_page(client, fake_response):
     souffle, session = client(
-        {"/manga/chigau-kurasu-no-sukina-hito/": fake_response(text=series_html("", *reversed(CARDS)))},
+        {"/author/chigau-kurasu-no-sukina-hito/": fake_response(text=series_html("", *reversed(CARDS)))},
     )
     assert souffle.series_urls(SERIES_URL) == [EPISODE_URL, NEXT_URL, f"{BASE_URL}/manga/{SERIES}/20250827-003/"]
-    assert session.calls == [SERIES_URL]
+    assert session.calls == [AUTHOR_URL]
 
 
 def test_series_urls_falls_back_when_the_plugin_answers_nothing(client, fake_response):
     souffle, _ = client(
         {
-            "/manga/chigau-kurasu-no-sukina-hito/": fake_response(text=series_html("999", *reversed(CARDS[:2]))),
+            "/author/chigau-kurasu-no-sukina-hito/": fake_response(text=series_html("999", *reversed(CARDS[:2]))),
             AJAX_URL: fake_response(payload=alm_payload()),
         },
     )
@@ -347,7 +348,7 @@ def test_series_urls_falls_back_when_the_plugin_answers_nothing(client, fake_res
 def test_series_urls_raises_on_an_empty_listing(client, fake_response):
     souffle, _ = client(
         {
-            "/manga/nonexistent-slug/": fake_response(text=series_html("999")),
+            "/author/nonexistent-slug/": fake_response(text=series_html("999")),
             AJAX_URL: fake_response(payload=alm_payload()),
         },
     )
@@ -356,7 +357,7 @@ def test_series_urls_raises_on_an_empty_listing(client, fake_response):
 
 
 def test_series_urls_raises_on_a_404(client, fake_response):
-    souffle, _ = client({"/manga/gone/": fake_response(text="", status_code=HTTPStatus.NOT_FOUND)})
+    souffle, _ = client({"/author/gone/": fake_response(text="", status_code=HTTPStatus.NOT_FOUND)})
     with pytest.raises(NotAnEpisodePageError, match="no series"):
         souffle.series_urls(f"{BASE_URL}/manga/gone/")
 

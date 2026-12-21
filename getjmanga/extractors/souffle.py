@@ -30,9 +30,11 @@ _MAX_PAGES = 50
 
 # An episode is `/<section>/<series slug>/<episode slug>/`, where the section
 # is `manga` (Souffle's own works) or `petitprincess` (the magazine's). A
-# series is `/<section>/<series slug>/`, or the work's `/author/<series slug>/`
-# page, which lists the same episodes. `page` and `feed` are WordPress'
-# pagination and RSS, not slugs.
+# series is the work's `/author/<series slug>/` page. `/<section>/<series
+# slug>/`, an episode URL cut short, names the same series but is no page of
+# its own: the site answers it `お探しの記事が見つかりませんでした` (HTTP 200)
+# whatever the slug. `page` and `feed` are WordPress' pagination and RSS, not
+# slugs.
 _SLUG = r"(?!(?:page|feed)(?:/|$))[^/]+"
 _EPISODE_PATH = re.compile(rf"^/(?P<section>manga|petitprincess)/(?P<series>{_SLUG})/(?P<id>{_SLUG})/?$")
 _SERIES_PATH = re.compile(rf"^/(?P<section>manga|petitprincess|author)/(?P<series>{_SLUG})/?$")
@@ -93,7 +95,8 @@ class Souffle(Extractor):
     def series_urls(self, url: str) -> list[str]:
         """List every episode of a series, oldest first.
 
-        The series page renders its first few episodes and hands the rest to
+        The series page -- the `/author/` one, whichever way `url` names the
+        series -- renders its first few episodes and hands the rest to
         Ajax Load More, which queries WordPress for the posts of the series'
         author. Asking that endpoint directly, in ascending date order, lists
         the whole series in reading order -- expired episodes included, so a
@@ -115,7 +118,8 @@ class Souffle(Extractor):
             msg = f"{url} is not a series page."
             raise UnsupportedUrlError(msg)
 
-        res = self._session.get(url, headers=self.HEADERS, timeout=self.TIMEOUT)
+        page_url = series_url(match["series"])
+        res = self._session.get(page_url, headers=self.HEADERS, timeout=self.TIMEOUT)
         if res.status_code == HTTPStatus.NOT_FOUND:
             msg = f"no series at {url}."
             raise NotAnEpisodePageError(msg)
@@ -124,10 +128,10 @@ class Souffle(Extractor):
 
         listing = soup.find("div", class_="alm-listing")
         author = str(listing.attrs.get("data-author", "")) if isinstance(listing, Tag) else ""
-        urls = self._ajax_episode_urls(url, author) if author else []
+        urls = self._ajax_episode_urls(page_url, author) if author else []
         if not urls:
             # Without the plugin, the page itself still links the newest episodes.
-            urls = list(reversed(_episode_links(soup, url)))
+            urls = list(reversed(_episode_links(soup, page_url)))
         if not urls:
             msg = f"the series at {url} lists no episode."
             raise NotAnEpisodePageError(msg)
@@ -201,7 +205,7 @@ class Souffle(Extractor):
             writer=title_match["author"].strip() if title_match else "",
             publisher=self.PUBLISHER,
             published=published_on(date.get_text(strip=True) if isinstance(date, Tag) else ""),
-            number=self._listed_number(f"{BASE_URL}/{section}/{series_slug}/", url) if match else None,
+            number=self._listed_number(series_url(series_slug), url) if match else None,
         )
 
     def _ajax_episode_urls(self, url: str, author: str) -> list[str]:
@@ -240,6 +244,11 @@ class Souffle(Extractor):
             headers={**self.HEADERS, "Referer": url},
             timeout=self.TIMEOUT,
         )
+
+
+def series_url(series: str) -> str:
+    """The page that lists the episodes of the series slugged `series`."""
+    return f"{BASE_URL}/author/{series}/"
 
 
 def _episode_links(soup: BeautifulSoup, url: str) -> list[str]:
