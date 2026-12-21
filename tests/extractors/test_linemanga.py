@@ -19,7 +19,9 @@ from getjmanga.extractors.linemanga import (
     parse_option,
 )
 
-SERIES_URL = f"{BASE_URL}/product/periodic?id=Z0001684"
+SERIES_URL = f"{BASE_URL}/title/Z0001684"
+# Where a serial's work page was, and what still redirects to it.
+OLD_SERIES_URL = f"{BASE_URL}/product/periodic?id=Z0001684"
 EPISODE_URL = f"{BASE_URL}/book/viewer?id=Z0090127"
 LOCKED_URL = f"{BASE_URL}/book/viewer?id=Z0090134"
 PRINT_URL = f"{BASE_URL}/book/viewer?id=B00163114127"
@@ -258,8 +260,8 @@ def client(fake_session, fake_response):
             f"{BASE_URL}/book/detail?id=Z0000001": fake_response(text="<html></html>", url=SERIES_URL),
             f"{BASE_URL}/book/detail?id=Z9999999": fake_response(text=NOT_FOUND_HTML, status_code=HTTPStatus.NOT_FOUND),
             f"{PERIODIC_LIST_URL}Z0001684": fake_response(payload=LISTING),
-            f"{BASE_URL}/product/periodic?id=Z0001684": fake_response(text=WORK_HTML),
-            f"{BASE_URL}/product/periodic?id=S113701": fake_response(text="<html></html>"),
+            SERIES_URL: fake_response(text=WORK_HTML),
+            f"{BASE_URL}/title/S113701": fake_response(text="<html></html>"),
             f"{PERIODIC_LIST_URL}Z9999999": fake_response(payload={}, status_code=HTTPStatus.NOT_FOUND),
             f"{PERIODIC_LIST_URL}S113701": fake_response(payload={}, status_code=HTTPStatus.NOT_FOUND),
             f"{INDIES_LIST_URL}20421": fake_response(payload=INDIES_LISTING),
@@ -281,6 +283,8 @@ def client(fake_session, fake_response):
         EPISODE_URL,
         PRINT_URL,
         SERIES_URL,
+        f"{SERIES_URL}/",
+        OLD_SERIES_URL,
         INDIES_URL,
         INDIES_SERIES_URL,
         "https://manga.line.me/book/viewer/?id=Z0090127",
@@ -300,6 +304,7 @@ def test_suitable_accepts_episode_and_series_urls(url):
         "https://manga.line.me/book/viewer?id=Z0090127&id=Z0090128",
         "https://manga.line.me/book/detail?id=B00167033069",
         "https://manga.line.me/product/detail?id=Z0090134",
+        "https://manga.line.me/title/",
         "https://manga.line.me/indies/",
         "https://manga.line.me/webtoons/article?id=1&no=1",
         "https://www.mangabox.me/reader/616489/episodes/217816/",
@@ -315,6 +320,7 @@ def test_suitable_rejects_other_urls(url):
         (EPISODE_URL, False),
         (INDIES_URL, False),
         (SERIES_URL, True),
+        (OLD_SERIES_URL, True),
         (INDIES_SERIES_URL, True),
         ("https://manga.line.me/", False),
     ],
@@ -379,7 +385,7 @@ def test_episode_reads_a_webtoon(client):
     assert json.dumps(episode.metadata)
     # The viewer page names the next episode; the previous one comes off the
     # work's listing, and the publisher off the work page.
-    assert session.calls == [EPISODE_URL, f"{PERIODIC_LIST_URL}Z0001684", f"{BASE_URL}/product/periodic?id=Z0001684"]
+    assert session.calls == [EPISODE_URL, f"{PERIODIC_LIST_URL}Z0001684", SERIES_URL]
 
 
 def test_episode_is_dated_by_its_first_page_upload(client, fake_response, uploaded):
@@ -438,7 +444,7 @@ def test_locked_episode_has_no_pages_but_keeps_its_titles_and_the_next(client):
         LOCKED_URL,
         f"{BASE_URL}/book/detail?id=Z0090134",
         f"{PERIODIC_LIST_URL}Z0001684",
-        f"{BASE_URL}/product/periodic?id=Z0001684",
+        SERIES_URL,
     ]
     assert session.headers_seen[-2]["Referer"] == LOCKED_URL
     assert session.headers_seen[-2]["X-Requested-With"] == "XMLHttpRequest"

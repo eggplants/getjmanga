@@ -397,7 +397,7 @@ zerosumonline.com
 | `ganma` | `https://ganma.jp/web/reader/<alias>/<story>/<page>` |
 | | `https://ganma.jp/web/magazine/<alias>` or `https://ganma.jp/<alias>` -- every story (only the first few are readable on the web) |
 | `linemanga` | `https://manga.line.me/book/viewer?id=<book>`, `https://manga.line.me/indies/book/article?id=<book>` |
-| | `https://manga.line.me/product/periodic?id=<product>`, `https://manga.line.me/indies/product/detail?id=<product>` -- every listed episode, locked ones skipped |
+| | `https://manga.line.me/title/<product>` (or the `https://manga.line.me/product/periodic?id=<product>` it replaced), `https://manga.line.me/indies/product/detail?id=<product>` -- every listed episode, locked ones skipped |
 | `saizensen` | `https://sai-zen-sen.jp/comics/twi4/<work>/<nnnn>.html`, `https://sai-zen-sen.jp/works/comics/<work>/<nn>/01.html`, `https://sai-zen-sen.jp/special/4pages-comics/<work>/<nn>.html` |
 | | `https://sai-zen-sen.jp/comics/twi4/<work>/`, `https://sai-zen-sen.jp/comics/<work>/`, `https://sai-zen-sen.jp/special/4pages-comics/<work>/` -- every episode still open |
 | `sukupara` | `https://sukupara.jp/plus/mag_detail.php?manga_id=<id>&story_id=<id>` |

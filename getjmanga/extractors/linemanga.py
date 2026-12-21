@@ -1,8 +1,9 @@
 """LINEマンガ, whose web viewer embeds its page list in the HTML and tile-shuffles print pages.
 
 Two kinds of works are readable on the web without an account: the serials
-(`/product/periodic?id=<product>`, read through `/book/viewer?id=<book>`)
-and the indies works (`/indies/product/detail?id=<product>`, read through
+(`/title/<product>`, which `/product/periodic?id=<product>` now redirects
+to, read through `/book/viewer?id=<book>`) and the indies works
+(`/indies/product/detail?id=<product>`, read through
 `/indies/book/article?id=<book>`). Both viewer pages carry the same `OPTION`
 object: a webtoon comes as `imgs`, a list of plain JPEGs, and a print comic
 as `portal_pages`, whose blocks the viewer puts back with `parseInt(m, 35)`.
@@ -31,6 +32,8 @@ PERIODIC_LIST_URL = f"{BASE_URL}/api/book/product_list?need_read_info=1&rows=100
 INDIES_LIST_URL = f"{BASE_URL}/api/indies/book/product_list?rows=1000&product_id="
 
 _BOOK_ID = re.compile(r"^[A-Za-z0-9]+$")
+# A serial's work page, the one URL that carries its id in the path.
+_TITLE_PATH = re.compile(r"^/title/(?P<id>[A-Za-z0-9]+)/?$")
 
 _API_HEADERS = {"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"}
 
@@ -110,9 +113,18 @@ def parse_publisher(html: str) -> str:
     return match["name"] if match else ""
 
 
-def _query_id(url: str) -> str | None:
-    """The `id` parameter of a URL, when it looks like one of the site's ids."""
-    values = parse_qs(urlparse(url).query).get("id") or []
+def work_url(product_id: str) -> str:
+    """The canonical work page URL of the serial `product_id`."""
+    return f"{BASE_URL}/title/{product_id}"
+
+
+def _url_id(url: str) -> str | None:
+    """The id a URL names -- in the path of `/title/<product>`, else its `id` parameter -- when it looks like one."""
+    parsed = urlparse(url)
+    title = _TITLE_PATH.match(parsed.path)
+    if title is not None:
+        return title["id"]
+    values = parse_qs(parsed.query).get("id") or []
     if len(values) == 1 and _BOOK_ID.match(values[0]):
         return values[0]
     return None
@@ -122,8 +134,10 @@ def _kind(url: str) -> tuple[str, str] | None:
     """What a URL names: `("episode" | "series", "periodic" | "indies")`, or None."""
     parsed = urlparse(url)
     path = parsed.path.rstrip("/")
-    if _query_id(url) is None:
+    if _url_id(url) is None:
         return None
+    if _TITLE_PATH.match(parsed.path) is not None:
+        return ("series", "periodic")
     return {
         "/book/viewer": ("episode", "periodic"),
         "/indies/book/article": ("episode", "indies"),
@@ -207,6 +221,7 @@ class LineManga(Extractor):
     PUBLISHER = "LINE Digital Frontier"
     URL_FORMS = (
         "https://manga.line.me/book/viewer?id=<book>",
+        "https://manga.line.me/title/<product>",
         "https://manga.line.me/product/periodic?id=<product>",
         "https://manga.line.me/indies/book/article?id=<book>",
         "https://manga.line.me/indies/product/detail?id=<product>",
@@ -248,7 +263,7 @@ class LineManga(Extractor):
             url: The URL to check.
 
         Returns:
-            True for `/product/periodic?id=` and `/indies/product/detail?id=`.
+            True for `/title/<product>`, `/product/periodic?id=` and `/indies/product/detail?id=`.
         """
         kind = _kind(url)
         return kind is not None and kind[0] == "series"
@@ -271,7 +286,7 @@ class LineManga(Extractor):
             msg = f"{url} is not a series page."
             raise UnsupportedUrlError(msg)
         flavour = kind[1]
-        product_id = _query_id(url) or ""
+        product_id = _url_id(url) or ""
         urls: list[str] = []
         for entry in self._listing(flavour, product_id, url):
             candidate = episode_url(str(entry["id"]), indies=flavour == "indies")
@@ -305,7 +320,7 @@ class LineManga(Extractor):
             msg = f"{url} is not an episode page."
             raise UnsupportedUrlError(msg)
         flavour = kind[1]
-        book_id = _query_id(url) or ""
+        book_id = _url_id(url) or ""
         canonical = episode_url(book_id, indies=flavour == "indies")
 
         res = self._session.get(canonical, headers=self.HEADERS, timeout=self.TIMEOUT)
@@ -361,7 +376,7 @@ class LineManga(Extractor):
             res = self._session.get(f"{BASE_URL}/book/detail?id={book_id}", headers=self.HEADERS, timeout=self.TIMEOUT)
             landed = _kind(str(res.url))
             if res.is_success and landed == ("series", "periodic"):
-                product_id = _query_id(str(res.url))
+                product_id = _url_id(str(res.url))
         if product_id is None:
             msg = f"no episode {book_id} on {BASE_URL}."
             raise NotAnEpisodePageError(msg)
@@ -390,9 +405,7 @@ class LineManga(Extractor):
         if flavour == "indies" or not product_id:
             return self.PUBLISHER
         if product_id not in self._publishers:
-            res = self._session.get(
-                f"{BASE_URL}/product/periodic?id={product_id}", headers={**self.HEADERS, "Referer": referer}
-            )
+            res = self._session.get(work_url(product_id), headers={**self.HEADERS, "Referer": referer})
             self._publishers[product_id] = parse_publisher(res.text) if res.is_success else ""
         return self._publishers[product_id] or self.PUBLISHER
 
