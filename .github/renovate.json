@@ -1,0 +1,46 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:best-practices",
+    ":semanticCommits",
+    ":prHourlyLimitNone"
+  ],
+  "ignorePresets": ["security:minimumReleaseAgeNpm"],
+  "timezone": "Asia/Tokyo",
+  "schedule": ["* * 1 * *"],
+  "minimumReleaseAge": "7 days",
+  "labels": ["dependencies"],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* * 1 * *"],
+    "minimumReleaseAge": null
+  },
+  "packageRules": [
+    {
+      "description": "One pull request a month for the actions, digests and version comments alike.",
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions"
+    },
+    {
+      "description": "One pull request a month for the tools mise.toml pins.",
+      "matchManagers": ["mise"],
+      "groupName": "mise tools"
+    },
+    {
+      "description": "One pull request a month for the digests of the images the Dockerfile builds on.",
+      "matchManagers": ["dockerfile"],
+      "groupName": "docker images"
+    },
+    {
+      "description": "A new Python for the image waits until both stages can take it, and then for a tick on the dashboard: nothing in CI builds the image, so a half-moved one would only fail once released.",
+      "matchManagers": ["dockerfile"],
+      "matchUpdateTypes": ["major", "minor"],
+      "groupName": "docker python version",
+      "minimumGroupSize": 2,
+      "dependencyDashboardApproval": true,
+      "prBodyNotes": [
+        "`ENV PYTHONPATH` in the Dockerfile names the Python minor version: change it to match before merging, and check that both stages moved."
+      ]
+    }
+  ]
+}
