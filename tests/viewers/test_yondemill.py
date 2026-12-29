@@ -22,8 +22,8 @@ IDENTITY_CTBL = "=2-2+2-BBBBABCD"
 SWAPPED_PTBL = "=2-2-2-BBBBBADC"
 
 
-def content_html(title="起承転転　第1話", *, work_link=True, heading=True):
-    """A content page: the title, the author, the label, the link back to the work page."""
+def content_html(title="起承転転　第1話", *, work_link=True, heading=True, author="雁須磨子 著"):
+    """A content page: the title, the author paragraph, the label, the link back to the work page."""
     back = f'<div class="text-center mb-3"><a href="{WORK_URL}">作品TOPへ戻る</a></div>' if work_link else ""
     head = f'<div class="card-summary-header clearfix"><h1 class="card-title h4">{title}</h1></div>' if heading else ""
     return f"""
@@ -35,7 +35,7 @@ sales = 'OFF';read_right = 'no';layout_type = 'reflowable';reader_type = 'binb_i
 <div class="card mt-3"><a class="button" href="/contents/64823?view=1">読む</a></div>
 <div class="card card-primary"><div class="card-summary closed" id="description">
 {head}
-<div class="card-summary-block"><p>雁須磨子 著</p><p></p><p><a href="/labels/29">太田出版</a></p></div>
+<div class="card-summary-block"><p>{author}</p><p></p><p><a href="/labels/29">太田出版</a></p></div>
 <div class="card-summary-block"><p>誰かの妻にもならず。</p></div>
 </div></div>
 {back}
@@ -56,10 +56,11 @@ def reader_html(*, viewer=True):
     return f"<html><head><base href='/speedreader/'></head><body>{content}</body></html>"
 
 
-def content_js(srcs=("pages/a.jpg", "pages/b.jpg")):
+def content_js(srcs=("pages/a.jpg", "pages/b.jpg"), *, jsonp=True):
+    """The page list: `content.js` wraps it in a call, the `sbc` backend sends it bare."""
     imgs = "".join(f'<t-img src="{src}" orgwidth="392" orgheight="392">' for src in srcs)
     body = {"result": 1, "ttx": f"<t-case>{imgs}</t-case>", "ImageClass": "default", "AddressList": [[0, 1, 0, 1]]}
-    return "DataGet_Content(" + json.dumps(body) + ")"
+    return "DataGet_Content(" + json.dumps(body) + ")" if jsonp else json.dumps(body)
 
 
 def encode_table(content_id, key, value):
@@ -152,7 +153,7 @@ def test_parse_content_page_reads_the_titles_the_author_the_label_and_the_links(
     content = parse_content_page(content_html(), CONTENT_URL)
     assert content.url == CONTENT_URL
     assert content.title == "起承転転　第1話"
-    assert content.author == "雁須磨子 著"
+    assert (content.author, content.credit) == ("雁須磨子 著", "雁須磨子 (著)")
     assert content.label == "太田出版"
     assert content.flags == {
         "sales": "OFF",
@@ -167,6 +168,23 @@ def test_parse_content_page_reads_the_titles_the_author_the_label_and_the_links(
         "https://www.yondemill.jp/labels/29",
         WORK_URL,
     )
+
+
+@pytest.mark.parametrize(
+    ("paragraph", "author", "credit"),
+    [
+        # The page writes the name, a space and the role: without a role, the space is still there.
+        ("押見 修造 ", "押見 修造", "押見 修造"),
+        ("古屋　兎丸 ", "古屋　兎丸", "古屋　兎丸"),
+        ("松居大悟,オオイシヒロト ", "松居大悟,オオイシヒロト", "松居大悟,オオイシヒロト"),
+        ("米代恭  ", "米代恭", "米代恭"),
+        ("岡藤 真依 著者", "岡藤 真依 著者", "岡藤 真依 (著者)"),
+        ("", "", ""),
+    ],
+)
+def test_parse_content_page_credits_the_author_with_the_role_after_the_last_space(paragraph, author, credit):
+    content = parse_content_page(content_html(author=paragraph), CONTENT_URL)
+    assert (content.author, content.credit) == (author, credit)
 
 
 def test_parse_content_page_refuses_a_page_without_a_content():
@@ -233,7 +251,24 @@ def test_read_raises_when_the_api_refuses_the_content(client):
         read(reader, CONTENT_URL)
 
 
+def test_read_lists_the_pages_of_an_older_book_on_the_sbc_backend(client, fake_response):
+    sbc = "https://binb.bricks.pub/sbc"
+    reader, session = client(
+        {"sbcGetCntnt.php": fake_response(text=content_js(jsonp=False), content_type="application/json")},
+        server_type=0,
+        ContentsServer=sbc,
+        p="tSSFUJ9OEy0ZrNhC",
+    )
+    reading = read(reader, CONTENT_URL)
+
+    assert session.calls[-1] == f"{sbc}/sbcGetCntnt.php"
+    assert [page.url for page in reading.pages] == [
+        f"{sbc}/sbcGetImg.php?cid={BINB_ID}&src=pages%2Fa.jpg&p=tSSFUJ9OEy0ZrNhC&q=0&vm=3",
+        f"{sbc}/sbcGetImg.php?cid={BINB_ID}&src=pages%2Fb.jpg&p=tSSFUJ9OEy0ZrNhC&q=0&vm=3",
+    ]
+
+
 def test_read_refuses_a_content_on_another_backend(client):
-    reader, _ = client(server_type=0)
-    with pytest.raises(GetjmangaError, match="ServerType 0"):
+    reader, _ = client(server_type=2)
+    with pytest.raises(GetjmangaError, match="ServerType 2"):
         read(reader, CONTENT_URL)

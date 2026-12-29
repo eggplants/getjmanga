@@ -95,6 +95,7 @@ no-ichigo.jp
 nora.gakken.jp
 note.com
 novema.jp
+ohtabooks.com
 omocoro.jp
 ourfeel.jp
 pachikuri.jp
@@ -145,7 +146,7 @@ zerosumonline.com
 | [ゼロサムオンライン](https://zerosumonline.com/) | 一迅社 | - | `zerosum` |
 | [一迅プラス](https://ichicomi.com/) | 一迅社 | GigaViewer | `gigaviewer` |
 | [コミックいわてWEB](http://comiciwate.jp/) | 岩手県／銀杏社 | - | `ginkgo` |
-| [Ohta Web Comic](https://webcomic.ohtabooks.com/) | 太田出版 | YONDEMILL (SpeedBinb) | `ohta` |
+| [Ohta Web Comic](https://webcomic.ohtabooks.com/) | 太田出版 | YONDEMILL (SpeedBinb), Bibi | `ohta` |
 | [コミックガルド](https://comic-gardo.com/) | オーバーラップ | GigaViewer | `gigaviewer` |
 | [ピッコマ](https://piccoma.com/web/) | カカオピッコマ | - | `piccoma` |
 | [Comic NORA](https://nora.gakken.jp/) | Gakken | K MANGA | `nora` |
@@ -293,6 +294,7 @@ zerosumonline.com
 | | `http://www.manga-gai.net/manga/<work>/<episode>/01.html` -- one 漫画街 episode (any page of it) |
 | | `http://www.manga-gai.net/manga/<work>/<work>_index/<work>_index.html` -- every episode of a 漫画街 work, oldest first |
 | `ohta` | `https://www.yondemill.jp/contents/<id>` -- what a work page's read button opens |
+| | `https://www.ohtabooks.com/viewer/open/?book=<name>.epub` -- or, for a work in the publisher's own reader, its read link |
 | | `https://webcomic.ohtabooks.com/<slug>/` -- every episode still free, oldest first |
 | `nora` | `https://nora.gakken.jp/comic/page-<slug>/?episode_id=<id>` |
 | | `https://nora.gakken.jp/comic/page-<slug>/` -- every readable episode, oldest first |

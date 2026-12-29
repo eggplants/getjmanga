@@ -5,8 +5,10 @@ its title, its author, its label and, in a link somewhere on the page, the
 publisher's own page for it. `?view=1` on that URL is a stub that sends the
 browser on to Voyager's SpeedBinb reader at `binb.bricks.pub`, with a
 per-visit token in the URL; from there the dance is `viewers/speedbinb.py`'s,
-on the static backend (`ServerType` 1). The images are files on S3: no
-cookie, no Referer check.
+on one of two backends. A newer book is static files on S3 (`ServerType` 1);
+an older one is still served by the `sbc` backend on `binb.bricks.pub` itself
+(`ServerType` 0), which wants the token the API hands out on every request.
+Neither checks a cookie or the Referer.
 
 A content that YONDEMILL has taken down answers 404. A paid book still opens
 the reader, on its free trial pages only; the reader's `ShopURL` then names
@@ -55,8 +57,10 @@ class Content:
     url: str
     #: `h1.card-title`: `"<work>　<episode>"`.
     title: str
-    #: The author line, `"<name> 著"`.
+    #: The author line as the page shows it: `"<name> 著"`, or the name alone.
     author: str
+    #: The same as `名前 (役割)`, the name alone when the line gives no role.
+    credit: str
     #: The label (publisher) link text.
     label: str
     #: Every link on the page, absolute, in order; the publisher's own page is among them.
@@ -125,11 +129,11 @@ def parse_content_page(html: str | bytes, url: str) -> Content:
         msg = f"no content on {url}."
         raise NotAnEpisodePageError(msg)
     blocks = soup.select("div.card-summary-block")
-    author = ""
+    line = ""
     label = ""
     if blocks:
         first = blocks[0].find("p")
-        author = first.get_text(strip=True) if isinstance(first, Tag) else ""
+        line = first.get_text() if isinstance(first, Tag) else ""
         label_link = blocks[0].select_one('a[href^="/labels/"]')
         label = label_link.get_text(strip=True) if isinstance(label_link, Tag) else ""
     links: list[str] = []
@@ -142,11 +146,26 @@ def parse_content_page(html: str | bytes, url: str) -> Content:
     return Content(
         url=url,
         title=heading.get_text(strip=True),
-        author=author,
+        author=line.strip(),
+        credit=_credit(line),
         label=label,
         links=tuple(links),
         flags=flags,
     )
+
+
+def _credit(line: str) -> str:
+    """The author paragraph as `名前 (役割)`.
+
+    The page writes the name, a space and the role, so a line without a role
+    ends with that space: the role is what follows the last space, however
+    many spaces the name has of its own (`押見 修造 `, `岡藤 真依 著者`).
+    """
+    name, space, role = line.lstrip().rpartition(" ")
+    if not space:
+        return role.strip()
+    name, role = name.strip(), role.strip()
+    return f"{name} ({role})" if name and role else name or role
 
 
 def read(extractor: Extractor, canonical: str) -> Reading:
@@ -190,7 +209,7 @@ def read(extractor: Extractor, canonical: str) -> Reading:
         info_url,
         binb_id,
         referer=reader_url,
-        server_types=frozenset({speedbinb.SERVER_TYPE_DIRECT}),
+        server_types=frozenset({speedbinb.SERVER_TYPE_SBC, speedbinb.SERVER_TYPE_DIRECT}),
     )
     if info is None:
         msg = f"{info_url} did not describe {binb_id}."
