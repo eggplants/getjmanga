@@ -31,8 +31,9 @@ API_URL = "https://api.drecomi-plus.jp/api/v1/app"
 LIST_LIMIT = 200
 
 # `/series/<series>/episodes/<episode>`, `CD20013` and `CD20013-001-001`; the site rewrites the address to
-# this shape when an episode opens.
-_EPISODE_PATH = re.compile(r"^/series/(?P<series>[A-Z]+\d+)/episodes/(?P<episode>[A-Z]+\d+(?:-\d+)+)/?$")
+# this shape when an episode opens. What comes between two numbered episodes (a side story, the illustration
+# that stands in for a skipped one) carries the number before it and a decimal: `CD00007-999-087.1`.
+_EPISODE_PATH = re.compile(r"^/series/(?P<series>[A-Z]+\d+)/episodes/(?P<episode>[A-Z]+\d+(?:-\d+)+(?:\.\d+)?)/?$")
 # `/series/<series>`, the work page with the episode list (`/series/genre`, `/series/author` and
 # `/series/label` are listings, hence the digits).
 _SERIES_PATH = re.compile(r"^/series/(?P<series>[A-Z]+\d+)/?$")

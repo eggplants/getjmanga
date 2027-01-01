@@ -216,6 +216,7 @@ def client(fake_session, fake_response):
         SERIES_URL,
         f"{SERIES_URL}/",
         "https://drecomi-plus.jp/series/CD00007/episodes/CD00007-010-081",
+        "https://drecomi-plus.jp/series/CD00007/episodes/CD00007-999-087.1",
     ],
 )
 def test_suitable_accepts_episode_and_series_urls(url):
@@ -534,11 +535,15 @@ def test_site_download(tmp_path, host):
 
 @pytest.mark.network
 def test_site_paid_episode_has_no_pages():
-    # Blade & Bastard, episode 4 (chapter 2 part 1) costs 80 coins; without an account the viewer answers 401.
-    episode = Drecomi().episode("https://drecomi-plus.jp/series/CD00007/episodes/CD00007-001-004")
+    # 臼井くんはしのびない, episode 10 (chapter 9) costs 80 coins; without an account the viewer answers 401.
+    episode = Drecomi().episode("https://drecomi-plus.jp/series/CD20001/episodes/CD20001-001-010")
+    if not episode.metadata["episode"]["actual_price"]:
+        # A campaign gives a whole series away for a while (`actual_price` 0 beside a `price_coins` of 80),
+        # and the viewer then opens the episode to anyone. That is the site's call, not a bug in the client.
+        pytest.skip("drecomi-plus.jp gives the episode away for now.")
     assert not episode.readable
-    assert episode.episode_title == "第2話（1）"
-    assert episode.next_url == "https://drecomi-plus.jp/series/CD00007/episodes/CD00007-001-005"
+    assert episode.episode_title == "第9話"
+    assert episode.next_url == "https://drecomi-plus.jp/series/CD20001/episodes/CD20001-001-011"
 
 
 @pytest.mark.network
